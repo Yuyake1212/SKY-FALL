@@ -108,19 +108,26 @@ for(let stepIndex=0;stepIndex<physicsSteps;stepIndex++){
   p.mesh.position.x+=p.vel.x*physicsDt;
   p.mesh.position.z+=p.vel.z*physicsDt;
   if(!supported)p.mesh.position.y+=p.vel.y*physicsDt;
-  // Prevent upward movement through the underside of an upper platform.
+  // Swept vertical collision: check the avatar's full body against platform undersides.
   if(!supported&&p.vel.y>0&&p.mesh.position.y>prevY){
-    const headHeight=p.human?2.24:1.78;
-    let ceilingBottom=Infinity;
+    const headHeight=p.human?2.48:1.92;
+    let ceiling=null,ceilingBottom=Infinity,ceilingX=p.mesh.position.x,ceilingZ=p.mesh.position.z;
     for(const t of platforms){
       if(!t.active||!t.mesh.visible)continue;
       const underside=t.mesh.position.y-.21;
-      if(underside<=prevY+headHeight+.015)continue;
-      if(underside>=p.mesh.position.y+headHeight)continue;
-      if(Math.abs(p.mesh.position.x-t.x)<=2.42&&Math.abs(p.mesh.position.z-t.z)<=2.42&&underside<ceilingBottom)ceilingBottom=underside;
+      const beforeHead=prevY+headHeight,afterHead=p.mesh.position.y+headHeight;
+      // Also recover a small amount of pre-existing penetration instead of allowing tunnelling.
+      if(beforeHead>underside+.42||afterHead<underside-.02)continue;
+      const fraction=THREE.MathUtils.clamp((underside-beforeHead)/(afterHead-beforeHead||1),0,1);
+      const crossX=prevX+(p.mesh.position.x-prevX)*fraction;
+      const crossZ=prevZ+(p.mesh.position.z-prevZ)*fraction;
+      if(Math.abs(crossX-t.x)<=2.48&&Math.abs(crossZ-t.z)<=2.48&&underside<ceilingBottom){
+        ceiling=t;ceilingBottom=underside;ceilingX=crossX;ceilingZ=crossZ;
+      }
     }
-    if(ceilingBottom<Infinity){
-      p.mesh.position.y=ceilingBottom-headHeight-.02;
+    if(ceiling){
+      p.mesh.position.y=ceilingBottom-headHeight-.025;
+      p.mesh.position.x=ceilingX;p.mesh.position.z=ceilingZ;
       p.vel.y=0;
     }
   }
@@ -130,11 +137,11 @@ for(let stepIndex=0;stepIndex<physicsSteps;stepIndex++){
     for(const t of platforms){
       if(!t.active||!t.mesh.visible)continue;
       const top=t.mesh.position.y+.21;
-      if(prevY<top-.015||nextY>top)continue;
-      const fraction=THREE.MathUtils.clamp((prevY-top)/(prevY-nextY),0,1);
+      // A small recovery margin catches tiny penetrations on the lowest layer as well.
+      if(prevY<top-.42||nextY>top+.025)continue;
+      const fraction=THREE.MathUtils.clamp((prevY-top)/(prevY-nextY||1),0,1);
       const crossX=prevX+(nextX-prevX)*fraction,crossZ=prevZ+(nextZ-prevZ)*fraction;
-      // A landing is valid while the avatar footprint overlaps the tile.
-      const inside=Math.abs(crossX-t.x)<=2.42&&Math.abs(crossZ-t.z)<=2.42;
+      const inside=Math.abs(crossX-t.x)<=2.48&&Math.abs(crossZ-t.z)<=2.48;
       if(inside&&top>landingTop){landing=t;landingTop=top;landingX=crossX;landingZ=crossZ}
     }
     if(landing){
