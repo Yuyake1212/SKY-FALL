@@ -89,9 +89,38 @@ function moveBot(p,dt){if(p.stun>0)return;const difficulty=cpuLevel==='easy'?0:c
 let nextItemAt=5;
 function update(dt){if(!running)return;elapsed+=dt;const remaining=Math.max(0,90-Math.floor(elapsed));$('#time').textContent=remaining;const alive=players.filter(p=>p.alive);$('#alive').textContent=alive.length;$('#score').textContent=Math.floor(elapsed*10);if(elapsed>=nextItemAt){spawnItem();nextItemAt+=8+Math.random()*4}
 for(const t of platforms){if(!t.active)continue;const age=t.touched?elapsed-t.touched:0;if(age>2.6&&!t.falling){const flash=Math.floor((age-2.6)*7)%2===0;t.mesh.material.transparent=true;t.mesh.material.opacity=flash?1:.24;t.mesh.material.emissive.setHex(flash?0xff315b:0x000000);t.mesh.material.emissiveIntensity=flash?.8:0;if(t.padRing)t.padRing.visible=flash}else if(!t.falling){t.mesh.material.transparent=false;t.mesh.material.opacity=1;t.mesh.material.emissive.setHex(0x000000);t.mesh.material.emissiveIntensity=0}if(age>4.6){t.falling=true;t.mesh.material.transparent=false;t.mesh.material.opacity=1}if(t.falling){t.mesh.position.y-=dt*4.5;t.mesh.rotation.x+=dt*1.4;if(t.padRing)t.padRing.visible=false;if(t.mesh.position.y<t.y-5){t.active=false;t.mesh.visible=false}}}
-for(const p of players){if(!p.alive)continue;if(p.human)moveHuman(p,dt);else moveBot(p,dt);const prevY=p.mesh.position.y,prevX=p.mesh.position.x,prevZ=p.mesh.position.z;p.vel.y-=22*dt;p.vel.x*=Math.pow(p.dash>0?.975:.90,dt*60);p.vel.z*=Math.pow(p.dash>0?.965:.86,dt*60);p.mesh.position.addScaledVector(p.vel,dt);const nextY=p.mesh.position.y,nextX=p.mesh.position.x,nextZ=p.mesh.position.z;let landed=false,landing=null,landingTop=-Infinity,landingX=nextX,landingZ=nextZ;
-if(p.vel.y<=0&&nextY<prevY){for(const t of platforms){const top=t.mesh.position.y+.21;const crossed=prevY>=top-.35&&nextY<=top&&prevY>nextY;if(!crossed||!t.active||t.falling)continue;const fraction=THREE.MathUtils.clamp((prevY-top)/(prevY-nextY),0,1);const crossX=prevX+(nextX-prevX)*fraction,crossZ=prevZ+(nextZ-prevZ)*fraction;const inside=Math.abs(crossX-t.x)<1.48&&Math.abs(crossZ-t.z)<1.48;if(inside&&top>landingTop){landing=t;landingTop=top;landingX=crossX;landingZ=crossZ}}}
-if(landing){p.mesh.position.set(landingX,landingTop+.035,landingZ);p.vel.y=0;p.onGround=true;landed=true;if(!landing.touched)landing.touched=elapsed||.001;if(landing.pad&&p.padCooldown<=0){p.vel.y=15.2;p.onGround=false;p.padCooldown=.8;say('ジャンプパッド！')}}if(!landed)p.onGround=false;p.padCooldown=Math.max(0,(p.padCooldown||0)-dt);
+for(const p of players){if(!p.alive)continue;if(p.human)moveHuman(p,dt);else moveBot(p,dt);let landed=false;
+const physicsSteps=Math.max(1,Math.ceil(dt/(1/180)));
+const physicsDt=dt/physicsSteps;
+for(let stepIndex=0;stepIndex<physicsSteps;stepIndex++){
+  const prevY=p.mesh.position.y,prevX=p.mesh.position.x,prevZ=p.mesh.position.z;
+  p.vel.y-=22*physicsDt;
+  const drag=Math.pow(p.dash>0?.975:.90,physicsDt*60);
+  p.vel.x*=drag;p.vel.z*=drag;
+  p.mesh.position.addScaledVector(p.vel,physicsDt);
+  const nextY=p.mesh.position.y,nextX=p.mesh.position.x,nextZ=p.mesh.position.z;
+  if(p.vel.y<=0&&nextY<prevY){
+    let landing=null,landingTop=-Infinity,landingX=nextX,landingZ=nextZ;
+    for(const t of platforms){
+      if(!t.active||t.falling)continue;
+      const top=t.mesh.position.y+.21;
+      if(prevY<top-.015||nextY>top)continue;
+      const fraction=THREE.MathUtils.clamp((prevY-top)/(prevY-nextY),0,1);
+      const crossX=prevX+(nextX-prevX)*fraction,crossZ=prevZ+(nextZ-prevZ)*fraction;
+      const inside=Math.abs(crossX-t.x)<=1.62&&Math.abs(crossZ-t.z)<=1.62;
+      if(inside&&top>landingTop){landing=t;landingTop=top;landingX=crossX;landingZ=crossZ}
+    }
+    if(landing){
+      p.mesh.position.set(landingX,landingTop+.035,landingZ);
+      p.vel.y=0;p.onGround=true;landed=true;
+      if(!landing.touched)landing.touched=elapsed||.001;
+      if(landing.pad&&p.padCooldown<=0){p.vel.y=15.2;p.onGround=false;p.padCooldown=.8;say('ジャンプパッド！')}
+      break;
+    }
+  }
+}
+if(!landed)p.onGround=false;
+p.padCooldown=Math.max(0,(p.padCooldown||0)-dt);
 if(p.mesh.position.y< -7||Math.abs(p.mesh.position.x)>18||Math.abs(p.mesh.position.z)>18)eliminate(p);if(p.dash>0)p.dash-=dt;if(p.bump>0)p.bump-=dt;if(p.stun>0)p.stun-=dt;
 for(const it of [...worldItems]){it.mesh.rotation.y+=dt*1.8;it.mesh.position.y=it.baseY+Math.sin(elapsed*3+it.baseY)*.18;if(Math.hypot(p.mesh.position.x-it.mesh.position.x,p.mesh.position.z-it.mesh.position.z)<1.15&&Math.abs(p.mesh.position.y-it.mesh.position.y)<1.8){if(!p.item){p.item=it.type;if(p.human)$('#itemHud').textContent='ITEM：'+(it.type==='blast'?'衝撃波(Q)':it.type==='snare'?'トラップ(R)':'ブースト(Q/R)');itemGroup.remove(it.mesh);worldItems.splice(worldItems.indexOf(it),1)}}}}
 for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){const a=players[i],b=players[j];if(!a.alive||!b.alive||Math.abs(a.mesh.position.y-b.mesh.position.y)>1.45)continue;const dx=b.mesh.position.x-a.mesh.position.x,dz=b.mesh.position.z-a.mesh.position.z,dist=Math.hypot(dx,dz);if(dist>0&&dist<.92){const nx=dx/dist,nz=dz/dist,overlap=(.92-dist)*.5;a.mesh.position.x-=nx*overlap;a.mesh.position.z-=nz*overlap;b.mesh.position.x+=nx*overlap;b.mesh.position.z+=nz*overlap;const impact=(a.dash>0?8:0)+(b.dash>0?8:0);a.vel.x-=nx*(1.8+impact*.45);a.vel.z-=nz*(1.8+impact*.45);b.vel.x+=nx*(1.8+impact*.45);b.vel.z+=nz*(1.8+impact*.45);if(impact>0){a.vel.y=Math.max(a.vel.y,2.8);b.vel.y=Math.max(b.vel.y,2.8);a.onGround=false;b.onGround=false}}}
