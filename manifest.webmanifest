@@ -1,0 +1,16 @@
+{
+  "name": "SKY GAMES",
+  "short_name": "SKY GAMES",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#78dfff",
+  "theme_color": "#168cff",
+  "icons": [
+    {
+      "src": "./sky-games-icon.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
