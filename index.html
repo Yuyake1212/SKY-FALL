@@ -113,7 +113,26 @@ function applyStage(id){
  stageDecorGroup.clear();
  const addDecor=(geo,color,x,y,z,rx=0,rz=0)=>{const m=new THREE.Mesh(geo,mat(color));m.position.set(x,y,z);m.rotation.x=rx;m.rotation.z=rz;m.castShadow=true;stageDecorGroup.add(m)};
  if(stage==='ruins'){
-  for(const [x,z] of [[-13,-13],[13,-13],[-13,13],[13,13]])addDecor(new THREE.CylinderGeometry(.55,.8,5,6),0xb9a8ff,x,-.8,z,0,0);
+  const stone=0x777b86,stoneLight=0x99999a,shadowStone=0x555d69;
+  for(const [x,z] of [[-13,-13],[13,-13],[-13,13],[13,13]])addDecor(new THREE.CylinderGeometry(.55,.8,5,8),stoneLight,x,-.8,z,0,0);
+  // Broken perimeter walls, pillars and half-arches create a layered ancient-city skyline.
+  for(const side of [-1,1]){
+   for(let i=0;i<5;i++){
+    const z=-15+i*7.5;
+    addDecor(new THREE.BoxGeometry(.75,3.1+(i%2)*1.2,3.8),stone,side*15.2,0.1,z,0,(i%2?-.08:.06));
+    addDecor(new THREE.BoxGeometry(1.05,.38,4.1),stoneLight,side*15.2,1.85+(i%2)*.55,z);
+    if(i%2===0)addDecor(new THREE.CylinderGeometry(.38,.48,4.2,8),shadowStone,side*12.8,-.4,z,0,0);
+   }
+  }
+  for(let i=0;i<7;i++){
+   const x=-12+i*4;
+   addDecor(new THREE.BoxGeometry(2.4,2.1+(i%3)*.65,1.1),i%2?stone:stoneLight,x,-.2,-16.5,0,0);
+   addDecor(new THREE.BoxGeometry(2.1,1.6+(i%2)*.8,1.0),shadowStone,x,.0,16.5,0,(i%2?.12:-.1));
+  }
+  for(const [x,z] of [[-11,-11],[11,-11],[-11,11],[11,11]]){
+   addDecor(new THREE.CylinderGeometry(.22,.32,3.8,8),stoneLight,x,-.1,z);
+   addDecor(new THREE.TorusGeometry(1.15,.2,8,24,Math.PI),stoneLight,x,1.55,z,Math.PI/2,0);
+  }
  }else if(stage==='snow'){
   for(const [x,z] of [[-13,-13],[13,-13],[-13,13],[13,13]])addDecor(new THREE.ConeGeometry(1.25,5,5),0x8ce5ff,x,-.8,z,0,0);
  }else if(stage==='volcano'){
