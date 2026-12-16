@@ -94,7 +94,7 @@ let supported=false;
 if(p.groundPlatform&&p.onGround){
   const g=p.groundPlatform;
   const within=g.active&&Math.abs(p.mesh.position.x-g.x)<=2.42&&Math.abs(p.mesh.position.z-g.z)<=2.42;
-  if(within){p.mesh.position.y=g.mesh.position.y+.245;p.vel.y=0;supported=true;}
+  if(within){p.mesh.position.y=g.mesh.position.y+.03;p.vel.y=0;supported=true;}
   else{p.groundPlatform=null;p.onGround=false;}
 }
 let landed=false;
@@ -122,7 +122,7 @@ for(let stepIndex=0;stepIndex<physicsSteps;stepIndex++){
       if(inside&&top>landingTop){landing=t;landingTop=top;landingX=crossX;landingZ=crossZ}
     }
     if(landing){
-      p.mesh.position.set(landingX,landingTop+.245,landingZ);
+      p.mesh.position.set(landingX,landingTop+.03,landingZ);
       p.vel.y=0;p.onGround=true;p.groundPlatform=landing;landed=true;supported=true;
       if(!landing.touched)landing.touched=elapsed||.001;
       if(landing.pad&&p.padCooldown<=0){p.vel.y=15.2;p.onGround=false;p.groundPlatform=null;supported=false;p.padCooldown=.8;say('ジャンプパッド！')}
