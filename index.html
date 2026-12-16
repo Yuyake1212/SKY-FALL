@@ -150,8 +150,49 @@ function tileStart(){tileActive=true;tileEnded=false;tileElapsed=0;tileDuration=
 for(let y=0;y<tileBoardSize;y++)for(let x=0;x<tileBoardSize;x++)if(x===0||y===0||x===tileBoardSize-1||y===tileBoardSize-1)tileOwners[tileIdx(x,y)]=-2;
 tilePlayers.forEach(p=>{tilePaint(p.x,p.y,p.id);tilePaint(p.x+1,p.y,p.id);tilePaint(p.x,p.y+1,p.id);});
 tilePowerups=[{x:9,y:5,type:'burst',active:true},{x:5,y:9,type:'boost',active:true},{x:13,y:9,type:'burst',active:true},{x:9,y:13,type:'boost',active:true}];tileNextPower=12;$('#tileResult').style.display='none';$('#tileGame').style.display='block';$('#game').style.display='none';$('#hud').style.display='none';$('#home').style.display='none';tileResize();tileRender();tileLast=performance.now();requestAnimationFrame(tileLoop);}
-function tileMovePlayer(p,dt){if(p.stun>0){p.stun-=dt;return;}let dx=0,dy=0;if(p.isHuman){if(tileKeys.ArrowLeft||tileKeys.KeyA)dx--;if(tileKeys.ArrowRight||tileKeys.KeyD)dx++;if(tileKeys.ArrowUp||tileKeys.KeyW)dy--;if(tileKeys.ArrowDown||tileKeys.KeyS)dy++;if(dx||dy){tileTarget=null;}else if(tileTarget){dx=tileTarget.x-p.x;dy=tileTarget.y-p.y;const remain=Math.hypot(dx,dy);if(remain<.22){tileTarget=null;dx=0;dy=0;}else if(remain<.22+ p.speed*dt){dx=dx/remain*(remain/(p.speed*dt));dy=dy/remain*(remain/(p.speed*dt));}}}else{p.think-=dt;if(p.think<=0){p.think=.35+Math.random()*.45;let best=null,bestV=-1e9;for(let j=0;j<12;j++){const tx=Math.max(1,Math.min(17,Math.round(p.x)+(Math.floor(Math.random()*9)-4))),ty=Math.max(1,Math.min(17,Math.round(p.y)+(Math.floor(Math.random()*9)-4))),own=tileOwnerAt(tx,ty),v=(own===-1?5:own===p.id?-.5:4)+Math.random()*3-Math.hypot(tx-p.x,ty-p.y)*.22;if(v>bestV){bestV=v;best={x:tx,y:ty};}}if(best){p.targetX=best.x;p.targetY=best.y;}}dx=p.targetX-p.x;dy=p.targetY-p.y;if(Math.hypot(dx,dy)<.25){dx=(Math.random()-.5)*2;dy=(Math.random()-.5)*2;}}
-const len=Math.hypot(dx,dy);if(len>0){dx/=len;dy/=len;}const sp=p.speed*(p.boost>0?1.65:1);p.x=Math.max(1,Math.min(17,p.x+dx*sp*dt));p.y=Math.max(1,Math.min(17,p.y+dy*sp*dt));const tx=Math.round(p.x),ty=Math.round(p.y);if(tx!==p.paintX||ty!==p.paintY){tilePaint(tx,ty,p.id);p.paintX=tx;p.paintY=ty;}if(p.boost>0)p.boost-=dt;if(!p.isHuman&&p.skill&&Math.random()<dt*.12)tileUseSkill(p);}
+function tileMovePlayer(p,dt){
+ if(p.stun>0){p.stun-=dt;return;}
+ let dx=0,dy=0;
+ if(p.isHuman){
+  if(tileKeys.ArrowLeft||tileKeys.KeyA)dx--;
+  if(tileKeys.ArrowRight||tileKeys.KeyD)dx++;
+  if(tileKeys.ArrowUp||tileKeys.KeyW)dy--;
+  if(tileKeys.ArrowDown||tileKeys.KeyS)dy++;
+  if(dx||dy){
+   tileTarget=null;
+   const len=Math.hypot(dx,dy);dx/=len;dy/=len;
+   const sp=p.speed*(p.boost>0?1.65:1);
+   p.x=Math.max(1,Math.min(17,p.x+dx*sp*dt));
+   p.y=Math.max(1,Math.min(17,p.y+dy*sp*dt));
+  }else if(tileTarget){
+   dx=tileTarget.x-p.x;dy=tileTarget.y-p.y;
+   const dist=Math.hypot(dx,dy),step=p.speed*(p.boost>0?1.65:1)*dt;
+   if(dist<=step){p.x=tileTarget.x;p.y=tileTarget.y;tileTarget=null;}
+   else{p.x+=dx/dist*step;p.y+=dy/dist*step;}
+  }
+ }else{
+  p.think-=dt;
+  if(p.think<=0){
+   p.think=.35+Math.random()*.45;let best=null,bestV=-1e9;
+   for(let j=0;j<12;j++){
+    const tx=Math.max(1,Math.min(17,Math.round(p.x)+(Math.floor(Math.random()*9)-4)));
+    const ty=Math.max(1,Math.min(17,Math.round(p.y)+(Math.floor(Math.random()*9)-4)));
+    const own=tileOwnerAt(tx,ty),v=(own===-1?5:own===p.id?-.5:4)+Math.random()*3-Math.hypot(tx-p.x,ty-p.y)*.22;
+    if(v>bestV){bestV=v;best={x:tx,y:ty};}
+   }
+   if(best){p.targetX=best.x;p.targetY=best.y;}
+  }
+  dx=p.targetX-p.x;dy=p.targetY-p.y;
+  const dist=Math.hypot(dx,dy),step=p.speed*dt;
+  if(dist<.25){dx=(Math.random()-.5)*2;dy=(Math.random()-.5)*2;}
+  else if(dist<=step){p.x=p.targetX;p.y=p.targetY;}
+  else{p.x+=dx/dist*step;p.y+=dy/dist*step;}
+ }
+ const tx=Math.round(p.x),ty=Math.round(p.y);
+ if(tx!==p.paintX||ty!==p.paintY){tilePaint(tx,ty,p.id);p.paintX=tx;p.paintY=ty;}
+ if(p.boost>0)p.boost-=dt;
+ if(!p.isHuman&&p.skill&&Math.random()<dt*.12)tileUseSkill(p);
+}
 function tileUseSkill(p){if(!p.skill)return;if(p.skill==='burst'){for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)tilePaint(Math.round(p.x)+x,Math.round(p.y)+y,p.id,1);}else if(p.skill==='boost')p.boost=4;p.skill=null;if(p.isHuman)$('#tileSkill').textContent='スキル：なし';}
 function tileActivateSkill(){const p=tilePlayers[0];if(!p||!p.skill)return;tileUseSkill(p);}
 function tileUpdate(dt){tileElapsed+=dt;for(const p of tilePlayers)tileMovePlayer(p,dt);if(tileElapsed>=tileNextPower){const spots=[[3,9],[15,9],[9,3],[9,15],[5,5],[13,13]],q=spots[Math.floor(Math.random()*spots.length)];tilePowerups.push({x:q[0],y:q[1],type:Math.random()<.55?'burst':'boost',active:true});tileNextPower+=12;}
@@ -182,12 +223,25 @@ document.querySelector('#tileQuitBtn').onclick=()=>{if(confirm('試合を終了�
 document.querySelector('#tileAgainBtn').onclick=tileStart;
 document.querySelector('#tileMenuBtn').onclick=tileBackToMenu;
 document.querySelector('#tileMobileSkill').onclick=tileActivateSkill;
-document.querySelectorAll('[data-tile-key]').forEach(b=>{const k=b.dataset.tileKey;const dirs={ArrowUp:[0,-5],ArrowDown:[0,5],ArrowLeft:[-5,0],ArrowRight:[5,0]};const moveTo=e=>{if(e)e.preventDefault();if(!tileActive||!tilePlayers[0])return;const d=dirs[k];if(d){const p=tilePlayers[0];tileTarget={x:Math.max(1,Math.min(17,p.x+d[0])),y:Math.max(1,Math.min(17,p.y+d[1]))};}};b.addEventListener('pointerdown',moveTo);b.addEventListener('click',moveTo);});
+document.querySelectorAll('[data-tile-key]').forEach(b=>{
+ const k=b.dataset.tileKey,dirs={ArrowUp:[0,-5],ArrowDown:[0,5],ArrowLeft:[-5,0],ArrowRight:[5,0]};
+ const moveTo=e=>{if(e){e.preventDefault();e.stopPropagation();}if(!tileActive||!tilePlayers[0])return;tileKeys={};const p=tilePlayers[0],d=dirs[k];tileTarget={x:Math.max(1,Math.min(17,p.x+d[0])),y:Math.max(1,Math.min(17,p.y+d[1]))};};
+ b.addEventListener('pointerdown',moveTo);b.addEventListener('click',moveTo);
+});
+
 window.addEventListener('keydown',e=>{if(!tileActive)return;const code=e.code||'';const key=e.key||'';const aliases={w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD',W:'KeyW',A:'KeyA',S:'KeyS',D:'KeyD',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',' ':'Space'};const k=aliases[key]||code;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW','KeyA','KeyS','KeyD'].includes(k)){e.preventDefault();tileKeys[k]=true;if(k==='Space'&&!e.repeat)tileActivateSkill();}},true);
 window.addEventListener('keyup',e=>{const aliases={w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD',W:'KeyW',A:'KeyA',S:'KeyS',D:'KeyD',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',' ':'Space'};tileKeys[aliases[e.key]||e.code]=false;},true);
 window.addEventListener('blur',()=>{tileKeys={};});
-tileCanvas.addEventListener('pointerdown',e=>{if(!tileActive)return;const r=tileCanvas.getBoundingClientRect(),cell=Math.min(r.width,r.height)/(tileBoardSize+1),ox=(r.width-cell*tileBoardSize)/2,oy=(r.height-cell*tileBoardSize)/2;tileTarget={x:Math.max(1,Math.min(17,Math.round((e.clientX-r.left-ox)/cell))),y:Math.max(1,Math.min(17,Math.round((e.clientY-r.top-oy)/cell)))};tileCanvas.setPointerCapture?.(e.pointerId);});
-tileCanvas.addEventListener('pointermove',e=>{if(!tileActive||!e.buttons)return;const r=tileCanvas.getBoundingClientRect(),cell=Math.min(r.width,r.height)/(tileBoardSize+1),ox=(r.width-cell*tileBoardSize)/2,oy=(r.height-cell*tileBoardSize)/2;tileTarget={x:Math.max(1,Math.min(17,Math.round((e.clientX-r.left-ox)/cell))),y:Math.max(1,Math.min(17,Math.round((e.clientY-r.top-oy)/cell)))};});
+function tileSetTargetFromPointer(e){
+ if(!tileActive||!tilePlayers[0])return;
+ const r=tileCanvas.getBoundingClientRect(),cell=Math.min(r.width,r.height)/(tileBoardSize+1);
+ const ox=(r.width-cell*tileBoardSize)/2,oy=(r.height-cell*tileBoardSize)/2;
+ const x=Math.round((e.clientX-r.left-ox)/cell),y=Math.round((e.clientY-r.top-oy)/cell);
+ tileKeys={};tileTarget={x:Math.max(1,Math.min(17,x)),y:Math.max(1,Math.min(17,y))};
+}
+tileCanvas.addEventListener('pointerdown',e=>{e.preventDefault();tileSetTargetFromPointer(e);});
+tileCanvas.addEventListener('click',e=>tileSetTargetFromPointer(e));
+
 document.querySelector('#tileGame').addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('resize',()=>{if(tileActive)tileResize();});
 
