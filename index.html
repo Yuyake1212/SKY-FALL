@@ -212,7 +212,7 @@ function tileLoop(now){
  tileLast=now;
  try{
   if(!tileOnline||tileOnlineHost){tileUpdate(dt);if(tileOnlineHost&&now-tileLastNet>90){tileLastNet=now;const packed=tileOwners.map(v=>v===-2?'x':v<0?'_':String.fromCharCode(65+v)).join('');dbSet(dbRef(rtdb,`rooms/${activeRoomCode}/tileSnapshot`),{elapsed:tileElapsed,ownersPacked:packed,players:tilePlayers.map(p=>({uid:p.uid,x:p.x,y:p.y,tiles:p.tiles,points:p.points})),powerups:tilePowerups}).catch(()=>{});}}
-  else{const state=Object.keys(tileKeys).filter(k=>tileKeys[k]).sort().join(',');if(activeRoomCode&&user&&(state!==tileLastInputState||now-tileLastInputSend>500)){tileLastInputState=state;tileLastInputSend=now;dbSet(dbRef(rtdb,`rooms/${activeRoomCode}/tileInputs/${user.uid}`),{keys:tileKeys,at:Date.now()}).catch(()=>{});}for(const p of tilePlayers){if(!p.isLocal&&Number.isFinite(p.netX)&&Number.isFinite(p.netY)){const blend=Math.min(1,dt*14);p.x+=(p.netX-p.x)*blend;p.y+=(p.netY-p.y)*blend;}}}
+  else{const state=Object.keys(tileKeys).filter(k=>tileKeys[k]).sort().join(',');if(activeRoomCode&&user&&(state!==tileLastInputState||now-tileLastInputSend>500)){tileLastInputState=state;tileLastInputSend=now;dbSet(dbRef(rtdb,`rooms/${activeRoomCode}/tileInputs/${user.uid}`),{keys:tileKeys,at:Date.now()}).catch(()=>{});}for(const p of tilePlayers){if(Number.isFinite(p.netX)&&Number.isFinite(p.netY)){const blend=Math.min(1,dt*14);p.x+=(p.netX-p.x)*blend;p.y+=(p.netY-p.y)*blend;}}}
   tileRender();
  }catch(err){
   tileActive=false;
