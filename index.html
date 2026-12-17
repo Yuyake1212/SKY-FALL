@@ -111,7 +111,7 @@
 <div class="row home-utility"><button class="secondary" id="how">あそびかた</button><button class="secondary" id="sound">🔊 SOUND ON</button></div>
 <div class="small" id="howto" style="display:none;margin-top:12px;text-align:left">【キーボード】WASD / 矢印：移動、Space：ジャンプ、Shift：ダッシュ、E：体当たり、Q / R：所持アイテム使用。<br>【スマホ】画面下のボタンで移動・ジャンプ・ダッシュ・体当たり。<br>足場は着地すると崩れ始める。上の階層を目指し、アイテムを使って最後まで生き残ろう！</div>
 </section>
-<div class="home-footer"><div class="status" id="firebaseStatus">Firebase 接続を確認中…</div><div id="auth"></div><div class="small">VER.5.5 · TILE & MOVEMENT FIX</div></div>
+<div class="home-footer"><div class="status" id="firebaseStatus">Firebase 接続を確認中…</div><div id="auth"></div><div class="small">VER.5.6 · TILE INPUT & LOOP FIX</div></div>
 </div></div>
 <div class="modal" id="onlineModal"><div class="panel"><div class="tag">✦ ONLINE MATCH ✦</div><h2>オンライン対戦</h2><p class="small">ルームを作成するか、友達から届いたコードを入力してください。</p><button class="primary" id="createRoomBtn">ルームを作成</button><label class="field">ルームコード<input id="roomCodeInput" maxlength="6" placeholder="6桁のコード"></label><button class="secondary" id="joinRoomBtn" style="width:100%">コードで参加</button><div id="onlineMessage" class="status">Firebase接続を確認しています…</div><div id="lobbyPanel" style="display:none;text-align:left;margin-top:12px"><h3 id="lobbyTitle">ルーム</h3><div id="lobbyCode" class="tag"></div><div id="lobbyPlayers" class="small"></div><div class="row" style="margin-top:12px"><button class="secondary" id="readyBtn">準備OK</button><button class="primary" id="onlineStartBtn" style="display:none">対戦開始</button></div></div><button class="secondary" id="onlineClose" style="width:100%;margin-top:12px">閉じる</button></div></div><div class="modal" id="accountModal"><div class="panel"><div class="tag">✦ ACCOUNT ✦</div><h2>アカウント登録・ログイン</h2><label class="field">メールアドレス<input id="emailInput" type="email" autocomplete="email" placeholder="name@example.com"></label><label class="field">パスワード<input id="passwordInput" type="password" autocomplete="current-password" placeholder="6文字以上"></label><div class="row"><button class="primary" id="registerBtn">新規登録</button><button class="secondary" id="loginBtn">ログイン</button></div><div id="accountMessage"></div><button class="secondary" id="accountClose" style="width:100%;margin-top:12px">閉じる</button></div></div>
 <div class="modal" id="profileModal"><div class="panel"><div class="tag">✦ MY PROFILE ✦</div><img id="avatarPreview" class="avatar-preview" alt="プロフィールアイコン"><label class="field">アイコン画像<input id="avatarInput" type="file" accept="image/*"></label><label class="field">プレイヤー名<input id="nameInput" maxlength="16" placeholder="プレイヤー名"></label><div class="tag" style="margin-top:14px">✦ CHARACTER CUSTOMIZE ✦</div><label class="field">キャラクターカラー<select id="skinColor" style="display:block;width:100%;margin-top:6px;padding:12px;border:2px solid #e4defa;border-radius:12px;font:inherit"><option value="0x00eaff">スカイブルー</option><option value="0xff5d8f">ピンク</option><option value="0xffc247">サンシャイン</option><option value="0x8b6cff">パープル</option><option value="0x53d889">ミント</option><option value="0xffffff">ホワイト</option><option value="0x343a55">ミッドナイト</option></select></label><label class="field">アクセサリー<select id="accessory" style="display:block;width:100%;margin-top:6px;padding:12px;border:2px solid #e4defa;border-radius:12px;font:inherit"><option value="none">なし</option><option value="crown">クラウン</option><option value="cap">キャップ</option><option value="antenna">アンテナ</option></select></label><div class="small">カラーとアクセサリーはプロフィールに保存され、対戦キャラクターに反映されます。</div><div class="small" id="statsText">戦績を読み込み中…</div><button class="primary" id="saveProfile">保存する</button><button class="secondary" id="logoutBtn" style="width:100%;margin-top:10px">ログアウト</button><button class="secondary" id="profileClose" style="width:100%;margin-top:10px">閉じる</button></div></div>
@@ -184,8 +184,9 @@ function tileMovePlayer(p,dt){
   }
   dx=p.targetX-p.x;dy=p.targetY-p.y;
   const dist=Math.hypot(dx,dy),step=p.speed*dt;
-  if(dist<.25){dx=(Math.random()-.5)*2;dy=(Math.random()-.5)*2;}
-  else if(dist<=step){p.x=p.targetX;p.y=p.targetY;}
+  if(dist<.25){
+   p.think=0;
+  }else if(dist<=step){p.x=p.targetX;p.y=p.targetY;p.think=0;}
   else{p.x+=dx/dist*step;p.y+=dy/dist*step;}
  }
  const tx=Math.round(p.x),ty=Math.round(p.y);
@@ -203,7 +204,21 @@ for(const it of tilePowerups){if(!it.active)continue;const px=ox+it.x*cell,py=oy
 for(const p of tileParticles){ctx.globalAlpha=Math.max(0,p.life/.45);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(ox+p.x*cell,oy+p.y*cell,cell*.45*(1-p.life/.45),0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
 for(const p of tilePlayers){const px=ox+p.x*cell,py=oy+p.y*cell;ctx.fillStyle='#10172f88';ctx.beginPath();ctx.ellipse(px+2,py+cell*.12,cell*.35,cell*.2,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(px,py,cell*.32,0,Math.PI*2);ctx.fill();ctx.lineWidth=Math.max(2,cell*.08);ctx.strokeStyle=p.isHuman?'#fff':'#17213f';ctx.stroke();ctx.fillStyle='#17213f';ctx.font='1000 '+Math.max(8,cell*.36)+'px Nunito';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.isHuman?'YOU':String(p.id),px,py);}
 }
-function tileLoop(now){if(!tileActive)return;const dt=Math.min(.05,(now-tileLast)/1000||0);tileLast=now;tileUpdate(dt);tileRender();if(tileActive)requestAnimationFrame(tileLoop);}
+function tileLoop(now){
+ if(!tileActive)return;
+ const raw=(now-tileLast)/1000;
+ const dt=Math.max(0,Math.min(.05,Number.isFinite(raw)?raw:0));
+ tileLast=now;
+ try{tileUpdate(dt);tileRender();}
+ catch(err){
+  tileActive=false;
+  console.error('TILE WARS stopped:',err);
+  const msg=document.querySelector('#tileSkill');
+  if(msg)msg.textContent='ゲームエラー：もう一度開始してください';
+  return;
+ }
+ if(tileActive)requestAnimationFrame(tileLoop);
+}
 function tileFinish(){if(tileEnded)return;tileEnded=true;tileActive=false;const sorted=[...tilePlayers].sort((a,b)=>b.tiles-a.tiles),win=sorted[0].isHuman;$('#tileResultTitle').textContent=win?'🏆 TERRITORY MASTER!':'NEXT TIME!';$('#tileResultDesc').textContent='あなたの陣地 '+tilePlayers[0].tiles+' マス ／ 制限時間 '+tileDuration+' 秒';$('#tileResultRows').innerHTML=sorted.map((p,i)=>'<div class="tile-result-row"><span>'+(i===0?'🏆':i+1)+'</span><span style="color:'+p.color+'">'+(p.isHuman?'YOU':p.name)+'</span><b>'+p.tiles+' マス</b></div>').join('');$('#tileResult').style.display='flex';}
 function tileBackToMenu(){tileActive=false;tileEnded=false;tileKeys={};$('#tileGame').style.display='none';$('#game').style.display='block';$('#home').style.display='flex';$('#hud').style.display='none';showHomePage('play');}
 async function exitSkyFallToMenu(){
@@ -233,8 +248,18 @@ document.querySelectorAll('[data-tile-key]').forEach(b=>{
 window.addEventListener('pointerup',()=>{for(const k of ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'])tileKeys[k]=false;});
 
 const tileKeyMap={w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD',W:'KeyW',A:'KeyA',S:'KeyS',D:'KeyD',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',' ':'Space'};
-window.addEventListener('keydown',e=>{if(!tileActive)return;const k=tileKeyMap[e.key]||e.code;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW','KeyA','KeyS','KeyD'].includes(k)){e.preventDefault();tileKeys[k]=true;if(k==='Space'&&!e.repeat)tileActivateSkill();}},true);
-window.addEventListener('keyup',e=>{const k=tileKeyMap[e.key]||e.code;tileKeys[k]=false;},true);
+function tileNormalizeKey(e){return tileKeyMap[e.key]||tileKeyMap[e.code]||e.code||e.key;}
+function tileKeyDown(e){
+ if(!tileActive)return;
+ const k=tileNormalizeKey(e);
+ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW','KeyA','KeyS','KeyD'].includes(k)){
+  e.preventDefault();tileKeys[k]=true;
+  if(k==='Space'&&!e.repeat)tileActivateSkill();
+ }
+}
+function tileKeyUp(e){const k=tileNormalizeKey(e);tileKeys[k]=false;}
+document.addEventListener('keydown',tileKeyDown,{capture:true});
+document.addEventListener('keyup',tileKeyUp,{capture:true});
 window.addEventListener('blur',()=>{tileKeys={};});
 function tileSetTargetFromPointer(e){
  if(!tileActive||!tilePlayers[0])return;
