@@ -111,7 +111,7 @@
 <div class="row home-utility"><button class="secondary" id="how">あそびかた</button><button class="secondary" id="sound">🔊 SOUND ON</button></div>
 <div class="small" id="howto" style="display:none;margin-top:12px;text-align:left">【キーボード】WASD / 矢印：移動、Space：ジャンプ、Shift：ダッシュ、E：体当たり、Q / R：所持アイテム使用。<br>【スマホ】画面下のボタンで移動・ジャンプ・ダッシュ・体当たり。<br>足場は着地すると崩れ始める。上の階層を目指し、アイテムを使って最後まで生き残ろう！</div>
 </section>
-<div class="home-footer"><div class="status" id="firebaseStatus">Firebase 接続を確認中…</div><div id="auth"></div><div class="small">VER.5.4 · GHOST VISIBILITY FIX</div></div>
+<div class="home-footer"><div class="status" id="firebaseStatus">Firebase 接続を確認中…</div><div id="auth"></div><div class="small">VER.5.5 · TILE & MOVEMENT FIX</div></div>
 </div></div>
 <div class="modal" id="onlineModal"><div class="panel"><div class="tag">✦ ONLINE MATCH ✦</div><h2>オンライン対戦</h2><p class="small">ルームを作成するか、友達から届いたコードを入力してください。</p><button class="primary" id="createRoomBtn">ルームを作成</button><label class="field">ルームコード<input id="roomCodeInput" maxlength="6" placeholder="6桁のコード"></label><button class="secondary" id="joinRoomBtn" style="width:100%">コードで参加</button><div id="onlineMessage" class="status">Firebase接続を確認しています…</div><div id="lobbyPanel" style="display:none;text-align:left;margin-top:12px"><h3 id="lobbyTitle">ルーム</h3><div id="lobbyCode" class="tag"></div><div id="lobbyPlayers" class="small"></div><div class="row" style="margin-top:12px"><button class="secondary" id="readyBtn">準備OK</button><button class="primary" id="onlineStartBtn" style="display:none">対戦開始</button></div></div><button class="secondary" id="onlineClose" style="width:100%;margin-top:12px">閉じる</button></div></div><div class="modal" id="accountModal"><div class="panel"><div class="tag">✦ ACCOUNT ✦</div><h2>アカウント登録・ログイン</h2><label class="field">メールアドレス<input id="emailInput" type="email" autocomplete="email" placeholder="name@example.com"></label><label class="field">パスワード<input id="passwordInput" type="password" autocomplete="current-password" placeholder="6文字以上"></label><div class="row"><button class="primary" id="registerBtn">新規登録</button><button class="secondary" id="loginBtn">ログイン</button></div><div id="accountMessage"></div><button class="secondary" id="accountClose" style="width:100%;margin-top:12px">閉じる</button></div></div>
 <div class="modal" id="profileModal"><div class="panel"><div class="tag">✦ MY PROFILE ✦</div><img id="avatarPreview" class="avatar-preview" alt="プロフィールアイコン"><label class="field">アイコン画像<input id="avatarInput" type="file" accept="image/*"></label><label class="field">プレイヤー名<input id="nameInput" maxlength="16" placeholder="プレイヤー名"></label><div class="tag" style="margin-top:14px">✦ CHARACTER CUSTOMIZE ✦</div><label class="field">キャラクターカラー<select id="skinColor" style="display:block;width:100%;margin-top:6px;padding:12px;border:2px solid #e4defa;border-radius:12px;font:inherit"><option value="0x00eaff">スカイブルー</option><option value="0xff5d8f">ピンク</option><option value="0xffc247">サンシャイン</option><option value="0x8b6cff">パープル</option><option value="0x53d889">ミント</option><option value="0xffffff">ホワイト</option><option value="0x343a55">ミッドナイト</option></select></label><label class="field">アクセサリー<select id="accessory" style="display:block;width:100%;margin-top:6px;padding:12px;border:2px solid #e4defa;border-radius:12px;font:inherit"><option value="none">なし</option><option value="crown">クラウン</option><option value="cap">キャップ</option><option value="antenna">アンテナ</option></select></label><div class="small">カラーとアクセサリーはプロフィールに保存され、対戦キャラクターに反映されます。</div><div class="small" id="statsText">戦績を読み込み中…</div><button class="primary" id="saveProfile">保存する</button><button class="secondary" id="logoutBtn" style="width:100%;margin-top:10px">ログアウト</button><button class="secondary" id="profileClose" style="width:100%;margin-top:10px">閉じる</button></div></div>
@@ -224,13 +224,17 @@ document.querySelector('#tileAgainBtn').onclick=tileStart;
 document.querySelector('#tileMenuBtn').onclick=tileBackToMenu;
 document.querySelector('#tileMobileSkill').onclick=tileActivateSkill;
 document.querySelectorAll('[data-tile-key]').forEach(b=>{
- const k=b.dataset.tileKey,dirs={ArrowUp:[0,-5],ArrowDown:[0,5],ArrowLeft:[-5,0],ArrowRight:[5,0]};
- const moveTo=e=>{if(e){e.preventDefault();e.stopPropagation();}if(!tileActive||!tilePlayers[0])return;tileKeys={};const p=tilePlayers[0],d=dirs[k];tileTarget={x:Math.max(1,Math.min(17,p.x+d[0])),y:Math.max(1,Math.min(17,p.y+d[1]))};};
- b.addEventListener('pointerdown',moveTo);b.addEventListener('click',moveTo);
+ const k=b.dataset.tileKey;
+ const press=e=>{e.preventDefault();e.stopPropagation();if(!tileActive||!tilePlayers[0])return;tileTarget=null;tileKeys[k]=true;};
+ const release=e=>{if(e){e.preventDefault();e.stopPropagation();}tileKeys[k]=false;};
+ b.addEventListener('pointerdown',press);b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('lostpointercapture',release);
+ b.addEventListener('click',e=>{e.preventDefault();if(!tileActive||!tilePlayers[0])return;const p=tilePlayers[0],d=({ArrowUp:[0,-3],ArrowDown:[0,3],ArrowLeft:[-3,0],ArrowRight:[3,0]})[k];tileTarget={x:Math.max(1,Math.min(17,p.x+d[0])),y:Math.max(1,Math.min(17,p.y+d[1]))};});
 });
+window.addEventListener('pointerup',()=>{for(const k of ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'])tileKeys[k]=false;});
 
-window.addEventListener('keydown',e=>{if(!tileActive)return;const code=e.code||'';const key=e.key||'';const aliases={w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD',W:'KeyW',A:'KeyA',S:'KeyS',D:'KeyD',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',' ':'Space'};const k=aliases[key]||code;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW','KeyA','KeyS','KeyD'].includes(k)){e.preventDefault();tileKeys[k]=true;if(k==='Space'&&!e.repeat)tileActivateSkill();}},true);
-window.addEventListener('keyup',e=>{const aliases={w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD',W:'KeyW',A:'KeyA',S:'KeyS',D:'KeyD',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',' ':'Space'};tileKeys[aliases[e.key]||e.code]=false;},true);
+const tileKeyMap={w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD',W:'KeyW',A:'KeyA',S:'KeyS',D:'KeyD',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',' ':'Space'};
+window.addEventListener('keydown',e=>{if(!tileActive)return;const k=tileKeyMap[e.key]||e.code;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW','KeyA','KeyS','KeyD'].includes(k)){e.preventDefault();tileKeys[k]=true;if(k==='Space'&&!e.repeat)tileActivateSkill();}},true);
+window.addEventListener('keyup',e=>{const k=tileKeyMap[e.key]||e.code;tileKeys[k]=false;},true);
 window.addEventListener('blur',()=>{tileKeys={};});
 function tileSetTargetFromPointer(e){
  if(!tileActive||!tilePlayers[0])return;
@@ -406,8 +410,17 @@ for(const p of players){if(p.hitFlash>0){p.hitFlash=Math.max(0,p.hitFlash-dt);if
 let supported=false;
 if(p.groundPlatform&&p.onGround){
   const g=p.groundPlatform;
-  const within=g.active&&Math.abs(p.mesh.position.x-g.x)<=2.42&&Math.abs(p.mesh.position.z-g.z)<=2.42;
-  if(within){p.mesh.position.y=g.mesh.position.y+.03;p.vel.y=0;supported=true;}
+  let support=g.active&&g.mesh.visible&&Math.abs(p.mesh.position.x-g.x)<=2.42&&Math.abs(p.mesh.position.z-g.z)<=2.42?g:null;
+  // Hand off to an adjacent same-height tile before gravity can create a visible dip.
+  if(!support){
+    let best=Infinity;
+    for(const t of platforms){
+      if(!t.active||!t.mesh.visible||Math.abs(t.mesh.position.y-g.mesh.position.y)>.12)continue;
+      const dx=Math.abs(p.mesh.position.x-t.x),dz=Math.abs(p.mesh.position.z-t.z);
+      if(dx<=2.42&&dz<=2.42){const d=dx*dx+dz*dz;if(d<best){best=d;support=t;}}
+    }
+  }
+  if(support){p.groundPlatform=support;p.mesh.position.y=support.mesh.position.y+.03;p.vel.y=0;supported=true;}
   else{p.groundPlatform=null;p.onGround=false;}
 }
 let landed=false;
