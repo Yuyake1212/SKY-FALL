@@ -214,7 +214,7 @@ function tileLoop(now){
   if(!tileOnline||tileOnlineHost){tileUpdate(dt);if(tileOnlineHost&&now-tileLastNet>100){tileLastNet=now;dbSet(dbRef(rtdb,`rooms/${activeRoomCode}/tileSnapshot`),{elapsed:tileElapsed,owners:tileOwners,players:tilePlayers.map(p=>({uid:p.uid,x:p.x,y:p.y,tiles:p.tiles,points:p.points})),powerups:tilePowerups}).catch(()=>{});}}
   else if(now-tileLastNet>90){tileLastNet=now;const p=tilePlayers.find(q=>q.isLocal);if(p&&activeRoomCode&&user)dbSet(dbRef(rtdb,`rooms/${activeRoomCode}/tileInputs/${user.uid}`),tileKeys).catch(()=>{});}
   tileRender();
- catch(err){
+ }catch(err){
   tileActive=false;
   console.error('TILE WARS stopped:',err);
   const msg=document.querySelector('#tileSkill');
@@ -223,7 +223,7 @@ function tileLoop(now){
  }
  if(tileActive)requestAnimationFrame(tileLoop);
 }
-function tileFinish(){if(tileEnded)return;tileEnded=true;tileActive=false;const sorted=[...tilePlayers].sort((a,b)=>b.tiles-a.tiles),mine=tilePlayers.find(p=>p.isLocal)||tilePlayers[0],win=sorted[0]===mine;$('#tileResultTitle').textContent=win?'🏆 TERRITORY MASTER!':'NEXT TIME!';$('#tileResultDesc').textContent='あなたの陣地 '+mine.tiles+' マス ／ 制限時間 '+tileDuration+' 秒';if(tileOnline){$('#tileRoomResultActions').style.display='flex';$('#tileAgainBtn').style.display='none';$('#tileMenuBtn').style.display='none';if(tileOnlineHost)dbUpdate(dbRef(rtdb,`rooms/${activeRoomCode}`),{status:'finished',finishedAt:Date.now()}).catch(()=>{});}else{$('#tileRoomResultActions').style.display='none';$('#tileAgainBtn').style.display='block';$('#tileMenuBtn').style.display='block';}$('#tileResultRows').innerHTML=sorted.map((p,i)=>'<div class="tile-result-row"><span>'+(i===0?'🏆':i+1)+'</span><span style="color:'+p.color+'">'+(p.isHuman?'YOU':p.name)+'</span><b>'+p.tiles+' マス</b></div>').join('');['tileRoomContinueBtn','tileRoomChangeGameBtn','tileRoomDeleteBtn'].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=!tileOnlineHost;});$('#tileResult').style.display='flex';}
+function tileFinish(){if(tileEnded)return;tileEnded=true;tileActive=false;const sorted=[...tilePlayers].sort((a,b)=>b.tiles-a.tiles),mine=tilePlayers.find(p=>p.isLocal)||tilePlayers[0],win=sorted[0]===mine;$('#tileResultTitle').textContent=win?'🏆 TERRITORY MASTER!':'NEXT TIME!';$('#tileResultDesc').textContent='あなたの陣地 '+mine.tiles+' マス ／ 制限時間 '+tileDuration+' 秒';if(tileOnline){$('#tileRoomResultActions').style.display='flex';$('#tileAgainBtn').style.display='none';$('#tileMenuBtn').style.display='none';if(tileOnlineHost)dbUpdate(dbRef(rtdb,`rooms/${activeRoomCode}`),{status:'finished',finishedAt:Date.now()}).catch(()=>{});}else{$('#tileRoomResultActions').style.display='none';$('#tileAgainBtn').style.display='block';$('#tileMenuBtn').style.display='block';}$('#tileResultRows').innerHTML=sorted.map((p,i)=>'<div class="tile-result-row"><span>'+(i===0?'🏆':i+1)+'</span><span style="color:'+p.color+'">'+(p.isLocal?'YOU':p.name)+'</span><b>'+p.tiles+' マス</b></div>').join('');['tileRoomContinueBtn','tileRoomChangeGameBtn','tileRoomDeleteBtn'].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=!tileOnlineHost;});$('#tileResult').style.display='flex';}
 function tileBackToMenu(){tileActive=false;tileEnded=false;tileOnline=false;tileOnlineHost=false;tileKeys={};$('#tileGame').style.display='none';$('#game').style.display='block';$('#home').style.display='flex';$('#hud').style.display='none';showHomePage('play');}
 async function exitSkyFallToMenu(){
  if(!confirm('ゲームを終了してタイトルに戻りますか？'))return;
